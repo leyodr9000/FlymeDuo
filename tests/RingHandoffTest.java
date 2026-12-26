@@ -71,6 +71,7 @@ public final class RingHandoffTest {
         s.ringZones = Prefs.decodeLayout("||");
         ok(!HandoffHooks.foldedSlots().contains("mobile"), "an unplaced card does not fold the native slot");
         s.ringZones = Prefs.decodeLayout("2||");
+        s.showSim1 = true; // Legacy aggregate meters migrate to the first SIM row.
         ok(HandoffHooks.foldedSlots().contains("mobile"), "placing the meter claims the native slot");
 
         Meter meter = new Meter();
@@ -110,7 +111,16 @@ final class TrioConfig {
     static TrioAppearance appearance() { return TrioAppearance.of(settings); }
 }
 
+final class TrioRenderer {
+    static boolean designTransform(float w, float h, TrioAppearance a, float[] t) {
+        throw new AssertionError("unexpected geometry request in handoff test");
+    }
+}
+
 final class HandoffHooks {
+    static boolean debugLog() { return false; }
+    static Field sBatteryStyleField, sBatteryIconViewField, sHollowBatteryIconViewField;
+    static final int BOLT_STYLE = 1;
     static boolean island;
     static Object sModule;
     static final List<String> WIFI_SLOTS = Arrays.asList("wifi");

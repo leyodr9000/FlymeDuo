@@ -4,7 +4,7 @@
     <string name="drawing_quick_edit_title">Quick edit</string>
     <string name="drawing_order_title">Component order</string>
     <string name="app_name">FlymeDuo</string>
-    <string name="home_title">HyperDuo (Flyme fork)</string>
+    <string name="home_title">FlymeDuo</string>
     <string name="xposed_description">Merges Wi-Fi, mobile signal and battery into a single iPhone-Duo style trio glyph in the status bar.</string>
 
 
@@ -82,6 +82,12 @@
     <string name="drawing_theme_light">Light background</string>
     <string name="drawing_theme_dark">Dark background</string>
 
+    <string name="exclude_regions_title">Show icons in</string>
+    <string name="exclude_regions_summary">Excluded areas keep the Flyme battery style and icons.</string>
+    <string name="exclude_regions_all">All areas</string>
+    <string name="exclude_regions_no_control_centre">Exclude Control Center</string>
+    <string name="exclude_regions_no_notification">Exclude notifications</string>
+    <string name="exclude_regions_no_both">Status bar only</string>
     <string name="master_title">Enable trio icon</string>
 
     <string name="trio_style_title">Trio style</string>
@@ -108,10 +114,10 @@
     <string name="show_bolt_title">Bolt while charging</string>
     <string name="bolt_scale_placed_hint">the charging bolt in the component order</string>
     <string name="bolt_scale_title">Charging bolt size</string>
-    <string name="bolt_scale_summary">The default is 100% and the slider covers 60–160%.</string>
+    <string name="bolt_scale_summary" formatted="false">The default is 100% and the slider covers 60–160%.</string>
     <string name="show_bolt_summary">Show a bolt in the ring while charging.</string>
     <string name="dot_scale_title">In-ring signal dot size</string>
-    <string name="dot_scale_summary">One size for both the top and the bottom row. The default 100% makes each dot as thick as the ring; the slider covers 50–160%, and growing stops where the openings run out of room.</string>
+    <string name="dot_scale_summary" formatted="false">One size for both the top and the bottom row. The default 100% makes each dot as thick as the ring; the slider covers 50–160%, and growing stops where the openings run out of room.</string>
 
     <string name="type_hide_on_wifi_title">Hide the network type on Wi-Fi</string>
     <string name="type_hide_on_wifi_summary">Drops the label while Wi-Fi is connected; it comes back when the connection does.</string>
@@ -134,7 +140,7 @@
     <string name="perf_temp_title">Battery temperature</string>
 
     <string name="glyph_scale_title">Overall icon size</string>
-    <string name="glyph_scale_summary">The default is 100% and the slider covers 60–100%.</string>
+    <string name="glyph_scale_summary" formatted="false">The default is 100% and the slider covers 60–100%.</string>
     <string name="glyph_offset_x_title">Glyph horizontal</string>
     <string name="glyph_offset_y_title">Vertical position</string>
     <string name="glyph_offset_summary">Moves the glyph itself left or right; the other items are untouched. Positive right, negative left; range −24 to 24 dp</string>
@@ -143,10 +149,10 @@
     <string name="icon_offset_summary">Moves the stock icon area as a whole (Wi-Fi, signal, network speed), independently of the glyph: positive right, negative left. Range −24 to 24 dp</string>
     <string name="glyph_size_group_title">Size &amp; position</string>
     <string name="glyph_size_group_summary">Overall %1$d%% · glyph %2$d · icons %4$d · vertical %3$d (dp), tap to adjust</string>
-    <string name="type_follow_nr_advanced_title">Detect 5GA automatically (experimental)</string>
-    <string name="type_follow_nr_advanced_summary">Shows 5G as 5GA when the network reports 5G-Advanced (NR_ADVANCED). Flyme ports and some Meizu builds never report it; use the manual switch below there.</string>
-    <string name="demo_mobile_type_title">Show 5G as 5GA (manual)</string>
-    <string name="demo_mobile_type_summary">Draws the stock 5G label as 5GA. Only applies while the system shows 5G, so it disappears with Wi-Fi, 4G or mobile data off just like the stock label. Drawing only.</string>
+    <string name="type_follow_nr_advanced_title">Detect 5G-A automatically</string>
+    <string name="type_follow_nr_advanced_summary">Follows the default data SIM. On Qualcomm Xiaomi ports, select Phone Services in LSPosed for vendor icon updates. Turn both options off to follow the stock label.</string>
+    <string name="demo_mobile_type_title">Show 5GA manually</string>
+    <string name="demo_mobile_type_summary">Replaces only the 5G label and turns off automatic detection. This label does not indicate a 5G-A connection.</string>
     <string name="dual_inside_ring_title">Stack both cards inside the ring</string>
     <string name="dual_inside_ring_summary">Draws the two cards as concentric arcs along the inside of the ring instead of one row across each mouth. The mouths can then close, and the network type has somewhere to sit beside them.</string>
     <string name="dual_stack_group_title">Stacked dual reading</string>
@@ -176,7 +182,7 @@
     <string name="dual_stack_dy_summary">Shifts the whole pair up or down; negative moves up - useful for clearing the ring mouth or the type label.</string>
 
     <string name="perf_scale_title">Overall reading size</string>
-    <string name="perf_scale_summary">The default is 100% and the slider covers 60–150%.</string>
+    <string name="perf_scale_summary" formatted="false">The default is 100% and the slider covers 60–150%.</string>
     <string name="perf_weight_title">Reading weight</string>
     <string name="perf_weight_summary">The default is 700 and the slider covers 100–900.</string>
 
@@ -198,7 +204,7 @@
     <string name="color_reset_confirm">Reset</string>
 
     <string name="low_threshold_title">Low battery threshold</string>
-    <string name="low_threshold_summary">The default is 20% and the slider covers 5–50%.</string>
+    <string name="low_threshold_summary" formatted="false">The default is 20% and the slider covers 5–50%.</string>
 
     <string name="stroke_title">Ring stroke</string>
     <string name="stroke_summary">The default is 14dp and the slider covers 4–16dp.</string>
@@ -206,7 +212,7 @@
     <string name="stroke_summary_rect">The default is 14dp and the slider covers 4–16dp.</string>
 
     <string name="wifi_scale_title">Wi-Fi arc size</string>
-    <string name="wifi_scale_summary">Default 100%, range 60–160%. Scales inside the room each arrangement fits the arcs to.</string>
+    <string name="wifi_scale_summary" formatted="false">Default 100%, range 60–160%. Scales inside the room each arrangement fits the arcs to.</string>
     <string name="arc_stroke_title">Arc stroke</string>
     <string name="arc_stroke_summary">The default is 12dp and the slider covers 3–16dp.</string>
     <string name="arc_stroke_summary_rect">The default is 12dp and the slider covers 3–16dp.</string>
@@ -236,7 +242,7 @@
     <string name="out_type_margin_right_summary">The default is 2dp and the slider covers 0–16dp.</string>
 
     <string name="type_suffix_scale_title">The A in 5GA</string>
-    <string name="type_suffix_scale_summary">The default is 65% and the slider covers 50–100%.</string>
+    <string name="type_suffix_scale_summary" formatted="false">The default is 65% and the slider covers 50–100%.</string>
 
     <string name="type_weight_title">Network type weight</string>
     <string name="type_weight_summary">The default is 700 and the slider covers 100–900.</string>
@@ -299,7 +305,7 @@
     <string name="update_repo_summary">Read the source and the docs on GitHub.</string>
 
     <string name="restart_title">Restart System UI</string>
-    <string name="restart_summary">Restarting System UI reloads the module, which is what to do after installing it or when System UI misbehaves. It needs root access; System UI disappears for a moment and comes back on its own, without interrupting running apps.</string>
+    <string name="restart_summary">Use Restart scope in LSPosed when possible. Restarting System UI directly requires root. Some Flyme ports may lose gestures and window focus until you reboot.</string>
     <string name="restart_confirm">Restart</string>
     <string name="restart_running">Restarting…</string>
     <string name="restart_done">System UI restarted</string>
@@ -374,7 +380,7 @@
     <string name="sys_charge_icon_summary">While charging, shows Flyme\'s own bolt (the fast-charge bolt when fast charging) beside the glyph. Follows the region setting: excluded regions keep the stock battery anyway.</string>
     <string name="power_save_color_title">Colour the ring in power saver</string>
     <string name="power_save_color_summary">With power saver on, the battery ring uses the low-battery colour (yellow by default), like the stock battery. The colour is set under Status colours.</string>
-    <string name="group_5ga_title">5GA label</string>
+    <string name="group_5ga_title">5G-A display</string>
     <string name="group_battery_hint_title">Charging &amp; power saver</string>
     <string name="short_5ga_manual">Manual</string>
     <string name="short_5ga_auto">Auto</string>

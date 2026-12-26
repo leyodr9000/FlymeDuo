@@ -6,6 +6,9 @@
          release. The hooked SystemUI process never gets this permission because
          it is granted per-package, and the hooks make no network calls. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <permission android:name="io.github.yixing233.hyperduo.permission.RELOAD"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.yixing233.hyperduo.permission.RELOAD" />
 
     <!-- Declaring this is what lets PackageManager.canRequestPackageInstalls()
          ever answer true; without it the check is false forever and the updater

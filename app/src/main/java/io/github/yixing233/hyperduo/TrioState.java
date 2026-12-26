@@ -164,8 +164,6 @@ final class TrioState {
      * wrong draws two grey rows instead of falling back to the single row.
      */
     static volatile int[] sSlotLevels = { -1, -1 };
-    /** The label the 5GA demo substitutes; see {@link Prefs#KEY_DEMO_MOBILE_TYPE}. */
-    private static final String DEMO_MOBILE_TYPE = "5GA";
 
     /** How often the mobile-data toggle may be re-read; the same budget as the SIM poll. */
     private static final long DATA_INTERVAL_MS = 2000L;
@@ -335,7 +333,7 @@ final class TrioState {
     private static int systemBatteryLevel(View host) {
         try {
             android.os.BatteryManager battery =
-                    (android.os.BatteryManager) host.getContext().getSystemService("batterymanager");
+                    host.getContext().getSystemService(android.os.BatteryManager.class);
             if (battery == null) {
                 return -1;
             }
@@ -349,7 +347,7 @@ final class TrioState {
     private static boolean systemIsCharging(View host) {
         try {
             android.os.BatteryManager battery =
-                    (android.os.BatteryManager) host.getContext().getSystemService("batterymanager");
+                    host.getContext().getSystemService(android.os.BatteryManager.class);
             return battery != null && battery.isCharging();
         } catch (Throwable t) {
             return false;
@@ -401,34 +399,11 @@ final class TrioState {
         wifiPresent = sWifiPresent;
         islandHideBattery = sIslandHideBattery;
         mobileType = sMobileType;
-        // Ask the data toggle first, so the demo below can still override it: the demo exists
-        // to inspect the drawing, and burying it behind a switch about the radio would make it
-        // untestable on a phone whose data happens to be off.
+        // Apply data-off before either mode. No 5G label means nothing to upgrade.
         sampleDataIfDue();
-        if (!sDataEnabled && io.github.yixing233.hyperduo.TrioConfig.get().typeHideOnDataOff) {
-            // An empty type is exactly "no ink": the ring's notch closes on its own, the
-            // capsule cell falls through to its next candidate, and the out-of-ring label
-            // hides with it. One rule, three surfaces - nothing else has to know.
-            mobileType = "";
-        }
-        // The platform knows before the label does: several Flyme builds ship
-        // bool/config_display_5g_a = false, so the 5G-A resource is never requested and the
-        // icon arrives as plain 5G even on a 5G-A cell. When the display info says the radio
-        // is 5G-Advanced and the label we were handed is a plain 5G, draw 5GA - the module
-        // already owns that reading, so no stock resource is needed.
-        if (sNrAdvanced && "5G".equals(mobileType)
-                && io.github.yixing233.hyperduo.TrioConfig.get().typeFollowNrAdvanced) {
-            mobileType = DEMO_MOBILE_TYPE;
-        }
-        // Manual 5GA: show a real 5G label as 5GA. Only a "5G" is upgraded, AFTER the data-off
-        // rule above, so the label still appears and disappears exactly like the stock 5G one
-        // (Wi-Fi only, 4G, data off -> untouched). Needed because Flyme ports and stock Meizu
-        // builds never report OVERRIDE_NETWORK_TYPE_NR_ADVANCED (carrier config has no NR
-        // advanced threshold, the RIL reports no bandwidth), so the automatic path cannot fire.
-        if (io.github.yixing233.hyperduo.TrioConfig.get().demoMobileType
-                && "5G".equals(mobileType)) {
-            mobileType = DEMO_MOBILE_TYPE;
-        }
+        final TrioSettings cfg = TrioConfig.get();
+        mobileType = !sDataEnabled && cfg.typeHideOnDataOff ? ""
+                : NrDecision.label(mobileType, cfg.demoMobileType, cfg.typeFollowNrAdvanced, sNrAdvanced);
         // The three battery values are read straight from their statics by the
         // readout's own refresh path, which runs on the layout pass rather than
         // on refresh(), so there is nothing to mirror them into here.
@@ -489,7 +464,7 @@ final class TrioState {
             DataPresence.start(sContext);
             // The radio's own answer, independent of whether the stock label code ever asks
             // for it: on builds that hide 5G-A, the icon alone can only ever say 5G.
-            NrAdvancedPresence.start(sContext);
+            if (android.os.Build.VERSION.SDK_INT >= 31) NrAdvancedPresence.start(sContext);
         } catch (Throwable ignored) {
             // leave it null; the reading stays on the single-row fallback
         }
@@ -572,10 +547,10 @@ final class TrioState {
      * AOSP writes the plain key, MIUI-style firmwares write the per-card ones, so reading both
      * - per-card when present - is what makes the answer portable.
      *
-     * <p>"Any card enabled" rather than "the data card enabled": the switch the user is asking
-     * about is the one in the pull-down, which these keys record, and on a dual-SIM phone
-     * turning data off turns it off for both.
+     * <p>Prefer the default data SIM. Only inspect other slot keys when its state is unavailable.
      */
+    // Runs in SystemUI. Check the host permission at the call site, not the settings APK manifest.
+    @android.annotation.SuppressLint("MissingPermission")
     static boolean readDataEnabled() {
         if (sContext == null) {
             return sDataEnabled;
@@ -586,19 +561,22 @@ final class TrioState {
         try {
             final android.telephony.TelephonyManager tm =
                     sContext.getSystemService(android.telephony.TelephonyManager.class);
-            if (tm != null) {
+            if (tm != null && sContext.checkSelfPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 return tm.isDataEnabled();
             }
         } catch (java.lang.Throwable ignored) {
             // fall through to the keys
         }
-        // Keys as the fallback: ALL cards off, never ANY. Measured on a dual-SIM Flyme,
-        // turning mobile data off clears only the data card key while the second card keeps
-        // its 1. OR-ing them - which this did at first - therefore answered "on" forever and
-        // the label never hid. A single-SIM phone cannot show the bug, which is why it
-        // survived until a two-card report arrived.
+        // Android suffixes mobile_data with the subscription ID, which can exceed 2.
+        // A second card still being enabled must not mask a disabled data SIM.
         try {
             final android.content.ContentResolver cr = sContext.getContentResolver();
+            final int dataSub = SubscriptionManager.getDefaultDataSubscriptionId();
+            if (dataSub >= 0) {
+                int enabled = android.provider.Settings.Global.getInt(cr, "mobile_data" + dataSub, -1);
+                if (enabled >= 0) return enabled != 0;
+            }
             final int[] slots = sSlotLevels;
             boolean saw = false;
             boolean allOff = true;
@@ -658,6 +636,8 @@ final class TrioState {
      * subscription leaves the corresponding slot at {@code -1}, and the caller
      * then falls back to a single row rather than drawing empty dots.
      */
+    // Runs in SystemUI. Check the host permission at the call site, not the settings APK manifest.
+    @android.annotation.SuppressLint("MissingPermission")
     private static void sampleSims(Context context) {
         if (context == null) {
             return;
@@ -673,6 +653,8 @@ final class TrioState {
                 return;
             }
             final int dataSubId = SubscriptionManager.getDefaultDataSubscriptionId();
+            if (context.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             final List<SubscriptionInfo> infos = subs.getActiveSubscriptionInfoList();
             if (infos != null) {
                 for (int i = 0; i < infos.size(); i++) {
@@ -693,6 +675,7 @@ final class TrioState {
             }
         } catch (Throwable ignored) {
             // keep whatever the previous poll found
+            return;
         }
         // Publish only once the whole reading is consistent, so a frame never
         // pairs SIM 1's level with SIM 2's from a different poll.

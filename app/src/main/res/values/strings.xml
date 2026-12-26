@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FlymeDuo</string>
-    <string name="home_title">HyperDuo（Flyme fork）</string>
+    <string name="home_title">FlymeDuo</string>
     <string name="xposed_description">把状态栏的 Wi-Fi、移动信号与电池合并为一个仿 iPhone Duo 的三合一体图标。</string>
 
 
@@ -135,10 +135,10 @@
     <string name="show_bolt_title">充电时显示闪电</string>
     <string name="bolt_scale_placed_hint">组件排序里的充电闪电</string>
     <string name="bolt_scale_title">充电闪电大小</string>
-    <string name="bolt_scale_summary">默认 100%，可调 60–160%。</string>
+    <string name="bolt_scale_summary" formatted="false">默认 100%，可调 60–160%。</string>
     <string name="show_bolt_summary">充电时环内改为闪电图标。</string>
     <string name="dot_scale_title">环内信号点大小</string>
-    <string name="dot_scale_summary">上部与下部两排点共用。默认 100% 即点径等于环的粗细；可调 50–160%，放大会在上下的缺口里停止增长。</string>
+    <string name="dot_scale_summary" formatted="false">上部与下部两排点共用。默认 100% 即点径等于环的粗细；可调 50–160%，放大会在上下的缺口里停止增长。</string>
 
     <string name="type_hide_on_wifi_title">连 Wi-Fi 时隐藏网络类型</string>
     <string name="type_hide_on_wifi_summary">Wi-Fi 已连接时隐藏，断开或切到流量后自动恢复。</string>
@@ -161,7 +161,7 @@
     <string name="perf_temp_title">电池温度</string>
 
     <string name="glyph_scale_title">图标整体尺寸</string>
-    <string name="glyph_scale_summary">默认 100%，可调 60–100%。100% 即撑满状态栏高度，状态栏、控制中心、通知中心三处尺寸一致。</string>
+    <string name="glyph_scale_summary" formatted="false">默认 100%，可调 60–100%。100% 即撑满状态栏高度，状态栏、控制中心、通知中心三处尺寸一致。</string>
     <string name="glyph_offset_x_title">三合一水平</string>
     <string name="glyph_offset_y_title">垂直位置</string>
     <string name="glyph_offset_summary">整体左右平移三合一本体，与其他图标互不影响：正值向右、负值向左，可调 −24 到 24 dp</string>
@@ -170,10 +170,10 @@
     <string name="icon_offset_summary">整体平移原厂图标区（Wi-Fi、信号、网速指示器等），与三合一互相独立：正值向右、负值向左，可调 −24 到 24 dp</string>
     <string name="glyph_size_group_title">尺寸与位置</string>
     <string name="glyph_size_group_summary">整体 %1$d%% · 三合一 %2$ddp · 图标 %4$ddp · 垂直 %3$ddp，点按调整</string>
-    <string name="type_follow_nr_advanced_title">自动识别 5GA（实验）</string>
-    <string name="type_follow_nr_advanced_summary">网络上报 5G-A（NR_ADVANCED）时把 5G 显示为 5GA。Flyme 移植包与部分魅族机型的通信层不上报该状态，此时不会生效，请用下方手动开关</string>
-    <string name="demo_mobile_type_title">5G 显示为 5GA（手动）</string>
-    <string name="demo_mobile_type_summary">把系统的 5G 图标显示为 5GA。只在系统显示 5G 时生效，连 Wi-Fi、4G、关闭移动数据时与原 5G 图标一样随之消失。只改绘制，不碰通信状态</string>
+    <string name="type_follow_nr_advanced_title">自动识别 5G-A</string>
+    <string name="type_follow_nr_advanced_summary">跟随默认数据卡。小米高通移植包可在 LSPosed 加选「电话服务」读取 5G-A 图标状态。两项都关闭时跟随系统。</string>
+    <string name="demo_mobile_type_title">手动显示 5GA</string>
+    <string name="demo_mobile_type_summary">仅把 5G 标签改为 5GA，同时关闭自动识别。此选项不代表已连接 5G-A。</string>
     <string name="dual_inside_ring_title">双卡信号放进环里</string>
     <string name="dual_inside_ring_summary">两张卡的信号行改为沿圆环内壁的两条同心弧，不占用环的上下开口</string>
     <string name="dual_stack_group_title">双卡信号</string>
@@ -203,7 +203,7 @@
     <string name="dual_stack_dy_summary">整组上下平移，负值向上；用来把两条弧从环口、类型标签旁边挪开</string>
 
     <string name="perf_scale_title">读数整体尺寸</string>
-    <string name="perf_scale_summary">默认 100%，可调 60–150%。</string>
+    <string name="perf_scale_summary" formatted="false">默认 100%，可调 60–150%。</string>
     <string name="perf_weight_title">读数字重</string>
     <string name="perf_weight_summary">默认 700，可调 100–900。</string>
 
@@ -225,7 +225,7 @@
     <string name="color_reset_confirm">恢复</string>
 
     <string name="low_threshold_title">低电量阈值</string>
-    <string name="low_threshold_summary">默认 20%，可调 5–50%。</string>
+    <string name="low_threshold_summary" formatted="false">默认 20%，可调 5–50%。</string>
 
     <string name="stroke_title">环线粗细</string>
     <string name="stroke_summary">默认 14dp，可调 4–16dp。</string>
@@ -233,7 +233,7 @@
     <string name="stroke_summary_rect">默认 14dp，可调 4–16dp。</string>
 
     <string name="wifi_scale_title">Wi-Fi 弧尺寸</string>
-    <string name="wifi_scale_summary">默认 100%，可调 60–160%。在各自样式的适配空间内放大。</string>
+    <string name="wifi_scale_summary" formatted="false">默认 100%，可调 60–160%。在各自样式的适配空间内放大。</string>
     <string name="arc_stroke_title">弧线粗细</string>
     <string name="arc_stroke_summary">默认 12dp，可调 3–16dp。</string>
     <string name="arc_stroke_summary_rect">默认 12dp，可调 3–16dp。</string>
@@ -263,7 +263,7 @@
     <string name="out_type_margin_right_summary">默认 2dp，可调 0–16dp。</string>
 
     <string name="type_suffix_scale_title">5GA 中 A 的比例</string>
-    <string name="type_suffix_scale_summary">默认 65%，可调 50–100%。</string>
+    <string name="type_suffix_scale_summary" formatted="false">默认 65%，可调 50–100%。</string>
 
     <string name="type_weight_title">网络类型字重</string>
     <string name="type_weight_summary">默认 700，可调 100–900。</string>
@@ -326,7 +326,7 @@
     <string name="update_repo_summary">在 GitHub 上查看源码与说明。</string>
 
     <string name="restart_title">重启系统界面</string>
-    <string name="restart_summary">重启系统界面会重新加载模块，用于刚安装模块或系统界面状态异常时。此操作需要 root 授权，系统界面会短暂消失并自动恢复，不会影响正在运行的应用。</string>
+    <string name="restart_summary">通过 LSPosed 重启作用域更稳妥。直接重启系统界面需要 root，部分 Flyme 移植包可能丢失手势和窗口焦点，需重启手机恢复。</string>
     <string name="restart_confirm">重启</string>
     <string name="restart_running">正在重启…</string>
     <string name="restart_done">系统界面已重启</string>
@@ -380,7 +380,7 @@
     <string name="sys_charge_icon_summary">充电时在三合一图标旁显示 Flyme 自带的小闪电（快充时为快充闪电）。随「生效范围」：被排除的区域本来就是原版电池，不受影响</string>
     <string name="power_save_color_title">省电模式时电量环变色</string>
     <string name="power_save_color_summary">开启省电模式后，电量环使用低电量颜色（默认黄色），与原版电池一致。颜色可在「状态颜色」里改</string>
-    <string name="group_5ga_title">5GA 显示</string>
+    <string name="group_5ga_title">5G-A 显示</string>
     <string name="group_battery_hint_title">充电与省电</string>
     <string name="short_5ga_manual">手动</string>
     <string name="short_5ga_auto">自动识别</string>

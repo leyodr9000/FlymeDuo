@@ -368,15 +368,20 @@ class SettingsRepository(context: Context) {
     /** The stock icon area's own horizontal shift, in dp. */
     fun setIconOffsetX(value: Int) = writeInt(Prefs.KEY_ICON_OFFSET_X, value)
 
-    /** Pretend the radio reports 5GA; display only. */
-    fun setDemoMobileType(value: Boolean) = writeBoolean(Prefs.KEY_DEMO_MOBILE_TYPE, value)
+    /** Publish both keys together so the manual preview never masks automatic detection. */
+    fun setNrMode(auto: Boolean, manual: Boolean) {
+        val write: (SharedPreferences.Editor) -> Unit = { e ->
+            e.putBoolean(Prefs.KEY_DEMO_MOBILE_TYPE, manual)
+            e.putBoolean(Prefs.KEY_TYPE_FOLLOW_NR_ADVANCED, auto && !manual)
+        }
+        preferences().edit(commit = true) { write(this) }
+        push(write)
+        notifyModule()
+    }
 
     /** Pretend a second card so the stacked reading can be previewed on a one-SIM phone. */
     fun setDemoDualSim(value: Boolean) = writeBoolean(Prefs.KEY_DEMO_DUAL_SIM, value)
 
-    /** Draw 5GA when the radio is 5G-Advanced, not only when Flyme offers the 5GA icon. */
-    fun setTypeFollowNrAdvanced(value: Boolean) =
-        writeBoolean(Prefs.KEY_TYPE_FOLLOW_NR_ADVANCED, value)
     fun setSysChargeIcon(value: Boolean) = writeBoolean(Prefs.KEY_SYS_CHARGE_ICON, value)
     fun setSysChargeIconLeft(value: Boolean) = writeBoolean(Prefs.KEY_SYS_CHARGE_ICON_LEFT, value)
     fun setPowerSaveColor(value: Boolean) = writeBoolean(Prefs.KEY_POWER_SAVE_COLOR, value)

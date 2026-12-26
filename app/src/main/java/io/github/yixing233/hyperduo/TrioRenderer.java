@@ -544,15 +544,16 @@ final class TrioRenderer {
                         // row pushed outward reads larger and one pulled inward smaller, which
                         // is how a slice of the same circle behaves - and it is the rule the
                         // nested Wi-Fi arcs already follow.
-                        final float spacing = rowBead * 3f;
-                        final float outward = a.dualStackAtBottom() ? -spacing : spacing;
-                        final float rhoBase = TrioGeometry.B_R;
-                        final float rho1 = rhoBase + a.dualStackDy;
-                        final float rho2 = rho1 + outward;
-                        drawArcDotRow(c, active, z, rowBead * (rho1 / rhoBase), fg, a,
-                                a.dualStackDy);
-                        drawArcDotRow(c, otherActive, z, rowBead * (rho2 / rhoBase), fg, a,
-                                a.dualStackDy + outward);
+                        // Both openings face outwards. A positive radius increment at
+                        // 12 o’clock used to place the second SIM outside the drawable.
+                        final float base = TrioGeometry.B_R;
+                        final float shift = z == 2 ? a.dualStackDy : -a.dualStackDy;
+                        final float outer = Math.min(base + shift, TrioGeometry.INK_H / 2f - rowBead);
+                        final float inner = Math.max(1f, outer - rowBead * 2.5f);
+                        drawArcDotRow(c, active, z, rowBead * Math.min(1f, outer / base),
+                                fg, a, outer - base);
+                        drawArcDotRow(c, otherActive, z, rowBead * (inner / base),
+                                fg, a, inner - base);
                     }
                 }
             } else {
@@ -898,7 +899,7 @@ final class TrioRenderer {
                 break;
             case Prefs.PART_TYPE:
                 drawCapsuleType(c, stroke, type, fg, a, cx, cy, -1f,
-                        TrioGeometry.capReadingTrackWidth(stroke),
+                        TrioGeometry.capTimeSlotWidth(stroke),
                         bodyTypeSize(a), SlotAlign.LEFT);
                 break;
             case Prefs.PART_WIFI:
@@ -1042,7 +1043,7 @@ final class TrioRenderer {
                 break;
             case Prefs.PART_TYPE:
                 drawCapsuleType(c, stroke, type, fg, a, cx, cy, openingRoom(band, stroke),
-                        capsuleSlotWidth(band, openingRoom(band, stroke), stroke, false),
+                        capsuleSlotWidth(openingRoom(band, stroke), stroke, SlotAlign.RIGHT),
                         a.typeSize, opening ? SlotAlign.CENTRE : SlotAlign.RIGHT);
                 break;
             case Prefs.PART_CLOCK:
@@ -1087,16 +1088,14 @@ final class TrioRenderer {
      * <p>Keyed off the height hint because that is how the cell already says which it is:
      * {@code -1} means "the interior's own", anything else is an opening's room.
      */
-    private static float capsuleSlotWidth(TrioZones.Zone band, float heightHint, float stroke,
-                                          boolean clock) {
+    private static float capsuleSlotWidth(float heightHint, float stroke, SlotAlign align) {
         if (heightHint >= 0f) {
             // An opening is a full-width row. See TrioGeometry.capOpeningWidth.
             return TrioGeometry.capOpeningWidth();
         }
-        // The whole track. The two body cells are independent components - each is as wide as
-        // its own reading and hangs off its own edge - so neither is handed a share of the
-        // interior that the other could shrink. See TrioGeometry.capReadingTrackWidth.
-        return TrioGeometry.capReadingTrackWidth(stroke);
+        // Leave a gap between the edge-aligned readings even at maximum text sizes.
+        return align == SlotAlign.LEFT ? TrioGeometry.capTimeSlotWidth(stroke)
+                : TrioGeometry.capValueSlotWidth(stroke);
     }
 
     private static float openingRoom(TrioZones.Zone band, float stroke) {
@@ -1357,7 +1356,7 @@ final class TrioRenderer {
         // again as long as "100" at the same size, so an even split capped the clock
         // at a setting of about 36 whatever the slider said.
         final float size = capsuleTextSize(text, a.clockSize, stroke,
-                capsuleSlotWidth(TrioZones.Zone.CENTRE, heightHint, stroke, true),
+                capsuleSlotWidth(heightHint, stroke, align),
                 100, effectiveHeightLimit(heightHint, stroke));
         TEXT.setTextSize(size);
         TEXT.setColor(fg);
@@ -1372,7 +1371,7 @@ final class TrioRenderer {
         final String text = String.valueOf(level);
         applyWeight(a.valueWeight);
         final float size = capsuleTextSize(text, a.valueSize, stroke,
-                capsuleSlotWidth(TrioZones.Zone.CENTRE, heightHint, stroke, false),
+                capsuleSlotWidth(heightHint, stroke, align),
                 100, effectiveHeightLimit(heightHint, stroke));
         TEXT.setTextSize(size);
         TEXT.setColor(fg);
@@ -1746,7 +1745,7 @@ final class TrioRenderer {
         // Local y grows DOWNWARD, so a positive sign is the lower half. This was inverted
         // at first, and the matrix then jumped to the top exactly when the setting said
         // bottom - landing on the type label and the Wi-Fi arcs.
-        final float sign = a.dualStackAtBottom() ? 1f : -1f;
+        final float sign = zone == 2 ? 1f : -1f;
         final float base = ringCy + sign * (dot * 4.5f) + a.dualMatrixDy;
         final int inactive = withAlpha(fg, a.trackAlpha);
         FILL.setStyle(Paint.Style.FILL);

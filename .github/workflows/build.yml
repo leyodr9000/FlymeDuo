@@ -19,11 +19,11 @@ on:
       versionName:
         description: versionName to stamp
         required: false
-        default: 1.5-overlay
+        default: ''
       versionCode:
         description: versionCode to stamp (must be higher than the installed one)
         required: false
-        default: '10500'
+        default: ''
 
 permissions:
   contents: write
@@ -82,8 +82,17 @@ jobs:
           INPUT_NAME: ${{ github.event.inputs.versionName }}
           INPUT_CODE: ${{ github.event.inputs.versionCode }}
         run: |
-          echo "name=${INPUT_NAME:-1.5-overlay}" >> "$GITHUB_OUTPUT"
-          echo "code=${INPUT_CODE:-10500}" >> "$GITHUB_OUTPUT"
+          name="$(awk -F'"' '/versionName = tagVersionName/ {print $2}' app/build.gradle.kts)"
+          code="$(awk '/versionCode = tagVersionCode/ {print $NF}' app/build.gradle.kts)"
+          name="${INPUT_NAME:-$name}"
+          code="${INPUT_CODE:-$code}"
+          [[ "$name" =~ ^[a-zA-Z0-9._-]+$ && "$code" =~ ^[0-9]+$ ]]
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Test data SIM and network label rules
+        shell: pwsh
+        run: ./tests/nr-decision.ps1
 
       - name: Build release APK
         run: |
@@ -95,7 +104,7 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk \
-             "dist/HyperDuo-${{ steps.stamp.outputs.name }}.apk"
+             "dist/FlymeDuo-${{ steps.stamp.outputs.name }}.apk"
 
       # The runner can reach GitHub's blob storage; the phone this build gets
       # installed on cannot (artifact, release assets and logs all time out from
@@ -106,7 +115,7 @@ jobs:
       - name: Publish the APK as base64 in the repo
         if: github.event_name == 'workflow_dispatch'
         run: |
-          base64 -w 0 dist/HyperDuo-*.apk > ci-apk.b64
+          base64 -w 0 dist/FlymeDuo-*.apk > ci-apk.b64
           ls -l ci-apk.b64
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
@@ -116,7 +125,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: HyperDuo-${{ steps.stamp.outputs.name }}
+          name: FlymeDuo-${{ steps.stamp.outputs.name }}
           path: dist/*.apk
           if-no-files-found: error
 
@@ -125,6 +134,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ci-${{ steps.stamp.outputs.name }}
-          name: HyperDuo ${{ steps.stamp.outputs.name }} (CI)
+          name: FlymeDuo ${{ steps.stamp.outputs.name }} (CI)
           files: dist/*.apk
           prerelease: true

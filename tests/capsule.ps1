@@ -110,7 +110,7 @@ if (!$maxStyle.Success -or $maxStyle.Groups[1].Value -ne 'CAPSULE') {
     throw 'MAX_TRIO_STYLE no longer reaches the capsule'
 }
 if (![regex]::IsMatch($settings,
-        'Prefs\.normalizeTrioStyle\(p\.getInt\(Prefs\.KEY_TRIO_STYLE, Prefs\.DEF_TRIO_STYLE\)\)')) {
+        'Prefs\.normalizeTrioStyle\(\s*p\.getInt\(Prefs\.KEY_TRIO_STYLE, Prefs\.DEF_TRIO_STYLE\)\)')) {
     throw 'the stored style no longer migrates retired configurations'
 }
 
@@ -165,6 +165,7 @@ final class CapsuleTest {
     public static void main(String[] args) {
         final TrioSettings cfg = TrioSettings.defaults();
         cfg.trioStyle = Prefs.STYLE_CAPSULE;
+        cfg.capsuleScale = Prefs.CAPSULE_SCALE_UNIT; // Compare hosts at the intrinsic fit.
         cfg.showWifi = true;
         cfg.showMobile = true;
         cfg.showValue = true;
@@ -270,7 +271,7 @@ final class CapsuleTest {
         // pixels, because they move with the aspect ratio.
         final int hostW = TrioGeometry.capHostWidthPx(HOST_H);
         final float scale = HOST_H / TrioGeometry.CAP_INK_H;
-        final float tx = (hostW - TrioGeometry.CAP_INK_W * scale) / 2f
+        final float tx = (hostW - TrioGeometry.capInkW() * scale) / 2f
                 - TrioGeometry.CAP_INK_X * scale;
         final float ty = (HOST_H - TrioGeometry.CAP_INK_H * scale) / 2f
                 - TrioGeometry.CAP_INK_Y * scale;
@@ -363,7 +364,7 @@ final class CapsuleTest {
         // And the straight runs the gap leaves have to still exist, or the cut
         // would swallow the shape's top and bottom edges entirely.
         ok("and the straight run survives the widest cut",
-                (TrioGeometry.CAP_DOT_CX - reach) - TrioGeometry.capFlatLeft() > 0f);
+                (TrioGeometry.capDotCx() - reach) - TrioGeometry.capFlatLeft() > 0f);
 
         // ---- the readings keep a margin from the outline's inner face ---------
         // The time sits in the left slot, right where the end cap curves back in
@@ -682,16 +683,16 @@ final class CapsuleTest {
      * this reported every cap unlit at every level.
      */
     private static boolean[] segments(BufferedImage img) {
-        final float scale = Math.min(img.getWidth() / TrioGeometry.CAP_INK_W,
+        final float scale = Math.min(img.getWidth() / TrioGeometry.capInkW(),
                 img.getHeight() / TrioGeometry.CAP_INK_H);
-        final float tx = (img.getWidth() - TrioGeometry.CAP_INK_W * scale) / 2f
+        final float tx = (img.getWidth() - TrioGeometry.capInkW() * scale) / 2f
                 - TrioGeometry.CAP_INK_X * scale;
         final float ty = (img.getHeight() - TrioGeometry.CAP_INK_H * scale) / 2f
                 - TrioGeometry.CAP_INK_Y * scale;
         final float reach = TrioGeometry.capDotReach();
 
-        final float gapLeft = TrioGeometry.CAP_DOT_CX - reach;
-        final float gapRight = TrioGeometry.CAP_DOT_CX + reach;
+        final float gapLeft = TrioGeometry.capDotCx() - reach;
+        final float gapRight = TrioGeometry.capDotCx() + reach;
         final float runLCx = (TrioGeometry.capFlatLeft() + gapLeft) * 0.5f;
         final float runRCx = (gapRight + TrioGeometry.capFlatRight()) * 0.5f;
         final float my = (TrioGeometry.CAP_TOP + TrioGeometry.CAP_BOTTOM) * 0.5f;
@@ -896,7 +897,7 @@ final class CapsuleTest {
         final float scale = TrioRenderer.inkScale(HOST_W, HOST_H, Prefs.STYLE_CAPSULE);
         final float designX = (TrioGeometry.capLeftCx(stroke)
                 + TrioGeometry.capRightCx(stroke)) * 0.5f;
-        final float tx = (HOST_W - TrioGeometry.CAP_INK_W * scale) / 2f
+        final float tx = (HOST_W - TrioGeometry.capInkW() * scale) / 2f
                 - TrioGeometry.CAP_INK_X * scale;
         return (tx + designX * scale) / HOST_W;
     }
@@ -933,6 +934,7 @@ $shared = @(
     (Join-Path $trio 'TrioSettings.java'),
     (Join-Path $trio 'TrioGeometry.java'),
     (Join-Path $trio 'TrioAppearance.java'),
+    (Join-Path $trio 'TrioZones.java'),
     (Join-Path $trio 'TrioRenderer.java'))
 $sources = $preview + $shared + @(Get-ChildItem -Recurse -Filter *.java $src |
     ForEach-Object { $_.FullName })

@@ -154,7 +154,7 @@ public class Os4LayoutTest {
    else ok("mirrored outside island",v.visualRight()<=icons.getWidth()-floor+0.002f);
    near("uniform scale",v.sx,v.sy);
   }
-  View[] v=views(r);
+  View[] v=java.util.Arrays.stream(views(r)).filter(child -> child.alpha>0).toArray(View[]::new);
   for(int i=1;i<v.length;i++){
    if(r.dir==0)ok("no pair overlap",v[i].visualRight()<=v[i-1].visualLeft()+0.002f);
    else ok("no RTL pair overlap",v[i].visualLeft()>=v[i-1].visualRight()-0.002f);
@@ -169,7 +169,7 @@ public class Os4LayoutTest {
   icons._islandMonitor.width=60;TrioHooks.layout(r);
   near("island boundary is not a translation",r.type.visualLeft(),x);
   icons._islandMonitor.width=100;TrioHooks.layout(r);bounded(r,100);
-  ok("overflow scales whole strip",r.signal.sx<1 && r.signal.sx==r.perf.sx);
+  ok("overflow drops the type, keeps signal and readout legible",r.type.alpha==0 && r.signal.sx==1 && r.perf.sx==1);
   icons._islandMonitor.width=250;TrioHooks.layout(r);
   for(View v:views(r))ok("fully covered strip hides without changing visibility",v.alpha==0 && v.visibility==View.VISIBLE);
   icons._islandMonitor.blocked=true;TrioHooks.layout(r);
@@ -180,7 +180,7 @@ public class Os4LayoutTest {
   for(View v:views(r))v.visibility=View.GONE;TrioHooks.reserve(r);
   near("last member removal restores padding",icons.pr,4);
   r=row();icons=(Icons)r.mStatusIcon;icons.layout(0,0,70,40);TrioHooks.layout(r);bounded(r,2);
-  ok("former clamp overlap case shrinks",r.signal.sx<1);
+  ok("narrow row retains the signal at full size",r.type.alpha==0 && r.perf.alpha==0 && r.signal.alpha==1 && r.signal.sx==1);
   r=row();r.mStatusIcon=null;TrioHooks.layout(r);for(View v:views(r))ok("no row means no unreserved painting",v.alpha==0);
   r=row();icons=(Icons)r.mStatusIcon;
   r.signal.mh=100;TrioHooks.layout(r);bounded(r,2);near("height fits whole strip",r.signal.sy,0.4f);
@@ -209,7 +209,9 @@ public class Os4LayoutTest {
  }
 }
 '@
-& (Join-Path $jdk 'javac.exe') -nowarn -encoding UTF-8 -d $out $files
+$javac=Join-Path $jdk 'javac.exe'; $java=Join-Path $jdk 'java.exe'
+if(!(Test-Path $javac)){$javac='javac';$java='java'}
+& $javac -nowarn -encoding UTF-8 -d $out $files
 if($LASTEXITCODE){throw 'OS4 layout compilation failed'}
-& (Join-Path $jdk 'java.exe') -cp $out io.github.yixing233.hyperduo.Os4LayoutTest
+& $java -cp $out io.github.yixing233.hyperduo.Os4LayoutTest
 if($LASTEXITCODE){throw 'OS4 layout regression failed'}

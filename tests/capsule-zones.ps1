@@ -16,7 +16,7 @@ import io.github.yixing233.hyperduo.TrioZones.Part;
 public class CapsuleZonesTest {
  static final int SIZE=960;static int checks;
  static void ok(String message,boolean result){if(!result)throw new AssertionError(message);checks++;}
- static TrioSettings config(){TrioSettings s=TrioSettings.defaults();s.trioStyle=Prefs.STYLE_CAPSULE;s.roleColors=false;s.trackAlpha=40;s.showWifi=false;s.showBolt=false;return s;}
+ static TrioSettings config(){TrioSettings s=TrioSettings.defaults();s.trioStyle=Prefs.STYLE_CAPSULE;s.capsuleScale=Prefs.CAPSULE_SCALE_UNIT;s.roleColors=false;s.trackAlpha=40;s.showWifi=false;s.showBolt=false;return s;}
  static BufferedImage paint(TrioSettings s,int battery,int mobile,int[] slots,String clock){
   TrioState.sClockText=clock;
   BufferedImage image=new BufferedImage(SIZE,SIZE,BufferedImage.TYPE_INT_ARGB);
@@ -36,7 +36,7 @@ public class CapsuleZonesTest {
   ok(expected+" has actual pixels",changed>0);
  }
  static int alpha(BufferedImage image,TrioSettings s,int dot,boolean bottom){
-  float x=TrioGeometry.CAP_DOT_CX+(dot-1.5f)*TrioGeometry.CAP_DOT_PITCH;
+  float x=TrioGeometry.capDotCx()+(dot-1.5f)*TrioGeometry.CAP_DOT_PITCH;
   float y=bottom?TrioGeometry.capDotBottomY():TrioGeometry.capDotTopY();
   float[] point=new float[2];TrioZones.toView(transform(s),x,y,point);
   return image.getRGB(Math.round(point[0]),Math.round(point[1]))>>>24;
@@ -49,7 +49,7 @@ public class CapsuleZonesTest {
      for(int level:new int[]{5,100}){
       TrioSettings s=config();s.ringStroke=stroke;s.clockSize=clock;s.valueSize=value;
       BufferedImage on=paint(s,level,2,new int[]{2,4},"19:41");
-      differencesBelongTo(on,paint(s,level,2,new int[]{2,4},""),s,Zone.TOP);
+      differencesBelongTo(on,paint(s,level,2,new int[]{2,4},""),s,Zone.LEFT);
       TrioSettings off=s.copy();off.showValue=false;
       differencesBelongTo(on,paint(off,level,2,new int[]{2,4},"19:41"),s,Zone.CENTRE);
       float[] t=transform(s);TrioAppearance a=TrioAppearance.of(s);
@@ -60,16 +60,18 @@ public class CapsuleZonesTest {
       checks++;
      }
   TrioSettings s=config();
-  ok("clock occupies the left",occupant(s,Zone.TOP,false,-1)==Part.CLOCK);
-  ok("clock has no empty assignment",TrioZones.assign(Zone.TOP,false,null,s,2)==null);
-  ok("clock selection preserves all settings",TrioZones.assign(Zone.TOP,false,Part.CLOCK,s,2).changes==0);
-  ok("right slot does not accept clock",!TrioZones.choices(Zone.CENTRE,false,s,2).contains(Part.CLOCK));
+  ok("clock occupies the left",occupant(s,Zone.LEFT,false,-1)==Part.CLOCK);
+  s.ringZones=Prefs.decodeLayout("7|3|8|6");
+  s.showSim1=s.showSim2=true;
+  ok("left clock can be cleared",occupant(TrioZones.withPiece(s,Zone.LEFT.ordinal(),null),Zone.LEFT,false,-1)==null);
+  ok("clock selection preserves all settings",TrioZones.assign(Zone.LEFT,false,Part.CLOCK,s,2).changes==0);
+  ok("right slot accepts a moved clock",TrioZones.choices(Zone.CENTRE,false,s,2).contains(Part.CLOCK));
   for(Zone zone:new Zone[]{Zone.CENTRE,Zone.BOTTOM}){
    TrioZones.Assignment empty=TrioZones.assign(zone,false,null,s,2);
    ok("optional capsule region can be cleared",empty!=null);
    for(boolean charging:new boolean[]{false,true})for(int wifi:new int[]{-1,3}){
     ok("cleared capsule region stays empty",occupant(empty.settings,zone,charging,wifi)==null);
-    ok("clearing preserves the fixed clock",occupant(empty.settings,Zone.TOP,charging,wifi)==Part.CLOCK);
+    ok("clearing preserves the fixed clock",occupant(empty.settings,Zone.LEFT,charging,wifi)==Part.CLOCK);
    }
   }
   for(Part part:new Part[]{Part.BOLT,Part.WIFI,Part.VALUE,Part.TYPE}){
@@ -86,6 +88,7 @@ public class CapsuleZonesTest {
    TrioSettings ringFrame=s.copy();ringFrame.trioStyle=Prefs.STYLE_RING;
    ok("the ring can place the clock",TrioZones.assign(Zone.CENTRE,false,Part.CLOCK,ringFrame,2)!=null);
   }
+  s=config();
   BufferedImage weak=paint(s,79,1,null,"19:41"),zero=paint(s,79,0,null,"19:41");
   ok("first signal dot follows mobile level",alpha(weak,s,0,false)>alpha(zero,s,0,false));
   ok("second dot is inactive at mobile level one",alpha(weak,s,1,false)<alpha(weak,s,0,false));

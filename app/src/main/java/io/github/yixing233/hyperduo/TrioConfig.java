@@ -15,7 +15,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.Bundle;
 
 import java.util.ArrayList;
@@ -215,16 +214,11 @@ public final class TrioConfig {
                 }
             };
             final IntentFilter filter = new IntentFilter(Prefs.ACTION_RELOAD);
-            if (Build.VERSION.SDK_INT >= 33) {
-                // The sender is a different app, so the receiver has to be
-                // exported. That does mean any app can forge this intent; the
-                // worst it can do is change how this user's own status bar is
-                // drawn, which is the same thing the settings app is allowed to
-                // do, so no further guard is warranted here.
-                target.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                target.registerReceiver(receiver, filter);
-            }
+            // Cross-package reloads carry preferences. Only accept a sender holding
+            // the settings app's signature permission.
+            String permission = "io.github.yixing233.hyperduo.permission.RELOAD";
+            androidx.core.content.ContextCompat.registerReceiver(target, receiver, filter,
+                    permission, null, androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
             TrioHooks.log(TrioHooks.LOG_INFO, "reload receiver registered");
         } catch (Throwable t) {
             sReceiverInstalled = false;

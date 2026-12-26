@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.yixing233.hyperduo"
         minSdk = 29
         targetSdk = 36
-        versionCode = tagVersionCode ?: 2
-        versionName = tagVersionName ?: "1.1"
+        versionCode = tagVersionCode ?: 10779
+        versionName = tagVersionName ?: "1.7.5-flyme.75-beta.1"
     }
 
     signingConfigs {

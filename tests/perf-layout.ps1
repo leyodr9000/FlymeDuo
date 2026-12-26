@@ -517,6 +517,7 @@ final class TrioAppearance {
     int glyphScale = 100;
     int perfWeight = $defPerfWeight;
 
+    float capsuleFit(){return 1f;}
     $glyphFit
     $perfFit
     $perfTypeWeight

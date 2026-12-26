@@ -346,6 +346,7 @@ final class DrawingZonesTest {
     private static Scene cfg(boolean rect, java.util.function.Consumer<TrioSettings> f) {
         final TrioSettings s = TrioSettings.defaults();
         s.trioStyle = rect ? Prefs.STYLE_RECT : Prefs.STYLE_RING;
+        s.dualInsideRing = false; // Placement tests use separate SIM rows.
         f.accept(s);
         return new Scene(s, false);
     }
@@ -454,7 +455,7 @@ final class DrawingZonesTest {
      */
     private static TreeSet<Zone> zonesFor(Scene scene, Part piece) {
         final TreeSet<Zone> allowed = new TreeSet<>();
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
             final Part named = occupantOf(scene, zone);
             if (named == piece || (named != null && sharesZone(zone, named, piece))) {
                 allowed.add(zone);
@@ -488,7 +489,7 @@ final class DrawingZonesTest {
     private static TreeSet<Zone> lostZonesOutside(int[] before, int[] after,
                                                  TreeSet<Zone> allowed) {
         final TreeSet<Zone> leaked = new TreeSet<>();
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
             if (before[zone.ordinal()] > after[zone.ordinal()] && !allowed.contains(zone)) {
                 leaked.add(zone);
             }
@@ -571,7 +572,8 @@ final class DrawingZonesTest {
         // radius. Two cards are two placed pieces now, each in its own slot, so nothing
         // reaches the arc and the wide mouth has no reason to exist.
         final TrioSettings placed = cfg(false, s -> {
-            s.ringZones = Prefs.decodeLayout("3|1|2");
+            s.ringZones = Prefs.decodeLayout("3|1|7");
+            s.showSim1 = true;
         }).settings;
         final TrioAppearance a = TrioAppearance.of(placed);
         final TrioAppearance.Ring r = a.ring(79, false, 3, "5G", 2);
@@ -583,7 +585,8 @@ final class DrawingZonesTest {
         // And it is one number regardless of what is placed: the mouth no longer depends
         // on which piece occupies the notch.
         final TrioSettings bare = cfg(false, s -> {
-            s.ringZones = Prefs.decodeLayout("6||");
+            s.ringZones = Prefs.decodeLayout("6||7");
+            s.showSim1 = true;
         }).settings;
         eq("a different occupant does not change the mouth width",
                 String.valueOf(TrioAppearance.of(bare).ring(79, false, 3, "5G", 2).gapStart()),
@@ -593,7 +596,7 @@ final class DrawingZonesTest {
     /** The zones that lost ink between the two frames. */
     private static TreeSet<Zone> lostZones(int[] before, int[] after) {
         final TreeSet<Zone> lost = new TreeSet<>();
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
             if (before[zone.ordinal()] > after[zone.ordinal()]) {
                 lost.add(zone);
             }
@@ -649,7 +652,7 @@ final class DrawingZonesTest {
     private static void roundTrip(boolean rect) {
         final Scene scene = cfg(rect, s -> { });
         final float[] t = transform(scene.settings);
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
             final float[] box = TrioZones.boxes(zone, rect)[0];
             final float cx = (box[0] + box[2]) * 0.5f;
             final float cy = (box[1] + box[3]) * 0.5f;
@@ -753,7 +756,7 @@ final class DrawingZonesTest {
 
                 // And the round trip still holds through the inset transform.
                 final float[] v = new float[2];
-                for (Zone zone : Zone.values()) {
+                for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                     final float[] box = TrioZones.boxes(zone, rect)[0];
                     final float cx = (box[0] + box[2]) * 0.5f;
                     final float cy = (box[1] + box[3]) * 0.5f;
@@ -912,7 +915,13 @@ final class DrawingZonesTest {
             s.showWifi = false;
             if (!rect) s.ringZones = Prefs.decodeLayout("3|5|2");
         });
-        movesInk(rect, Part.MOBILE, s -> placeRing(s, rect, Prefs.PART_MOBILE));
+        movesInk(rect, Part.MOBILE, s -> {
+            // The aggregate control gates a placed SIM row in the free ring.
+            if (!rect) {
+                s.showSim1 = true;
+                s.ringZones = Prefs.decodeLayout("||7");
+            }
+        });
         // The bolt replaces the percentage, so the frame draws that percentage - and in the
         // ring it also needs a slot of its own, because the slots are the layout.
         movesInkCharging(rect, Part.BOLT, s -> {
@@ -972,7 +981,7 @@ final class DrawingZonesTest {
     private static void assignmentSolverPlacesWhatItOffers() {
         for (boolean rect : new boolean[] { false, true }) {
             final TrioSettings cur = cfg(rect, s -> { }).settings;
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 for (Part want : Part.values()) {
                     final TrioZones.Assignment as = TrioZones.assign(zone, rect, want, cur, 2);
                     if (as == null) {
@@ -990,7 +999,7 @@ final class DrawingZonesTest {
             // The list the page offers must be exactly the solvable set - a piece
             // offered but unsolvable is a dead menu entry, and a piece solvable but
             // unlisted is a capability with no way to reach it.
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 final java.util.List<Part> offered = TrioZones.choices(zone, rect, cur, 2);
                 for (Part p : Part.values()) {
                     final boolean solvable = TrioZones.assign(zone, rect, p, cur, 2) != null;
@@ -1013,7 +1022,7 @@ final class DrawingZonesTest {
     private static void assignmentSolverMakesTheSmallestEdit() {
         for (boolean rect : new boolean[] { false, true }) {
             final TrioSettings cur = cfg(rect, s -> { }).settings;
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 for (Part want : Part.values()) {
                     final TrioZones.Assignment as = TrioZones.assign(zone, rect, want, cur, 2);
                     if (as == null || as.changes == 0) {
@@ -1060,7 +1069,7 @@ final class DrawingZonesTest {
     private static void assignmentRejectionsAreReal() {
         for (boolean rect : new boolean[] { false, true }) {
             final TrioSettings cur = cfg(rect, s -> { }).settings;
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 for (Part want : Part.values()) {
                     if (TrioZones.assign(zone, rect, want, cur, 2) != null) {
                         continue;
@@ -1131,7 +1140,7 @@ final class DrawingZonesTest {
                     s.mobileTypeMode = Prefs.MOBILE_TYPE_IN_RING;
                 }
             }).settings;
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 final TrioZones.Assignment as = TrioZones.assign(zone, rect, null, cur, 2);
                 ok((rect ? "rect/" : "ring/") + " " + zone + " can be emptied", as != null);
                 for (boolean charging : new boolean[] { false, true }) {
@@ -1212,7 +1221,8 @@ final class DrawingZonesTest {
         final Scene on = cfg(rect, base).charging().copy();
         switchOn(on.settings, piece);
         final Scene off = on.copy();
-        switchOff(off.settings, piece);
+        if (rect) switchOff(off.settings, piece);
+        else off.settings.ringZones[Zone.TOP.ordinal()] = new int[0]; // Remove the placed bolt.
         ok((rect ? "rect/" : "ring/") + piece + " changes the drawing while charging",
                 differs(ink(on), ink(off)));
     }
@@ -1246,7 +1256,7 @@ final class DrawingZonesTest {
         for (boolean rect : new boolean[] { false, true }) {
             final Scene scene = cfg(rect, s -> { });
             final TrioAppearance a = TrioAppearance.of(scene.settings);
-            for (Zone zone : Zone.values()) {
+            for (Zone zone : new Zone[]{Zone.TOP, Zone.CENTRE, Zone.BOTTOM}) {
                 // Whatever the frame, the occupancy answer is about a piece the
                 // renderer knows - never a null enum smuggled in as "something".
                 for (int level : LEVELS) {
@@ -1319,10 +1329,12 @@ final class DrawingZonesTest {
             s.showSim1 = true;
             s.showSim2 = true;
             s.mobileTypeMode = Prefs.MOBILE_TYPE_OFF;
-            // SIM 1 in the top opening, SIM 2 in the bottom: both rows, both caps.
+            s.dualInsideRing = true; // Both placed rows must collapse into a single in-bounds pair.
             s.ringZones = Prefs.decodeLayout("7||8");
         }).settings;
 
+        // Leave room around the design so an overflow remains visible to the probe.
+        base.glyphScale = 90;
         final TrioSettings small = base.copy();
         small.dotScale = Prefs.MIN_DOT_SCALE;
         final TrioSettings normal = base.copy();
@@ -1359,8 +1371,9 @@ final class DrawingZonesTest {
                 }
                 final float dx = (x + 0.5f - t[1]) / t[0];
                 final float dy = (y + 0.5f - t[2]) / t[0];
-                if (dx < -0.5f || dy < -0.5f || dx > TrioGeometry.BOX + 0.5f
-                        || dy > TrioGeometry.BOX + 0.5f) {
+                if (dx < TrioGeometry.INK_X - 0.5f || dy < TrioGeometry.INK_Y - 0.5f
+                        || dx > TrioGeometry.INK_X + TrioGeometry.INK_W + 0.5f
+                        || dy > TrioGeometry.INK_Y + TrioGeometry.INK_H + 0.5f) {
                     outside++;
                 }
             }

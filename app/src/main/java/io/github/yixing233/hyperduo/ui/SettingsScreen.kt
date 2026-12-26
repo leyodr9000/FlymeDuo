@@ -385,6 +385,7 @@ fun SettingsScreen(repository: SettingsRepository) {
     // copy runs first, and the setting is only written once it succeeded.
     var installingFont by remember { mutableStateOf(false) }
     val fontContext = LocalContext.current
+    val fontResources = androidx.compose.ui.platform.LocalResources.current
 
     val fontPicker = rememberLauncherForActivityResult(
         // OpenDocument rather than GetContent: it hands back a document URI that
@@ -406,13 +407,13 @@ fun SettingsScreen(repository: SettingsRepository) {
                         FontInstaller.remove(previous)
                     }
                     update { it.setFontPath(result.path) }
-                    showMessage(fontContext.getString(R.string.font_applied, result.name))
+                    showMessage(fontResources.getString(R.string.font_applied, result.name))
                 }
                 FontInstaller.Result.NotAFont ->
-                    showMessage(fontContext.getString(R.string.font_not_a_font))
+                    showMessage(fontResources.getString(R.string.font_not_a_font))
                 is FontInstaller.Result.Failed -> {
                     android.util.Log.w("HyperDuo", "font install failed: " + result.detail)
-                    showMessage(fontContext.getString(R.string.font_failed))
+                    showMessage(fontResources.getString(R.string.font_failed))
                 }
             }
             installingFont = false

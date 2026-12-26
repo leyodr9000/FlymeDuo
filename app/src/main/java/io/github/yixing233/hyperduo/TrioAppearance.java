@@ -354,7 +354,7 @@ public final class TrioAppearance {
         // The bolt is a PLACED piece like every other, not a switch of its own: a charger
         // must show what it is doing, and what it shows is decided by where the bolt sits in
         // the layout. A separate row could contradict the list it was meant to describe.
-        boltWanted = true;
+        boltWanted = !rect || c.showBolt;
         centreValue = c.valueCentred && ring;
         // Out-of-ring type label disabled (Prefs.OUT_RING_FEATURES): a stored OUT_RING means
         // "not drawn by the module" - the stock 5G stays, nothing is mounted.
@@ -447,6 +447,7 @@ public final class TrioAppearance {
     }
 
     public boolean drawsBolt() {
+        if (rect) return boltWanted; // The legacy rectangle has no placement list.
         // Placement alone, in both arrangements. The capsule used to tie the bolt to the
         // percentage switch, which was the only way to ask for "charging replaces the number";
         // now the user says it by placing the bolt, and the empty-layout fallback below still
@@ -1037,29 +1038,23 @@ public final class TrioAppearance {
                 parts[z] = firstDrawableInk(a, a.ringZones[z], z,
                         level, charging, wifiLevel, mobileType, yieldType);
             }
-            // Stacked dual reading: both cards move inside the ring, so neither mouth has to
-            // stay open for them. Cleared here rather than at the drawing site because the
-            // notch decision is made from these parts - a mouth left open with nothing
-            // threaded on it reads as a broken outline, and keeping the pieces in would also
-            // keep the type label squeezed out of the glyph, which is the conflict the
-            // stacked form exists to solve.
-            // The stacking does NOT take the pieces out of the bands. The mouth is part of the
-            // shape the user arranged, and closing it was not the request: only the drawing
-            // moves. Keeping the parts means the mouth opens exactly as before, and the
-            // renderer skips re-drawing the rows in it (they are painted as the nested pair).
-            stackedDual = a.stacksDualRows(sims);
-            // The matrix wants a wider mouth than the arcs do - four dots across is a wider
-            // footprint than one row of beads, and at the idle width the outer dots crowd the
-            // rounded stroke ends. Set before gapUsed, which consults it.
-            // Only when the pair hangs from the top: at the bottom the ring already has its
-            // natural opening to give the matrix, and widening the 12 o'clock mouth instead
-            // would open the wrong end.
-            // Whichever side the matrix hangs from is the side that opens for it. The top
-            // mouth is a gap constant; the bottom one is 360 - sweep, so it opens by
-            // shortening the arc instead. Automatic, because a setting for it would only
-            // ever have one correct value.
-            stackedMatrixBottom = stackedDual && a.dualStackMatrix() && a.dualStackAtBottom();
-            stackedMatrix = stackedDual && a.dualStackMatrix() && !a.dualStackAtBottom();
+            // A stacked pair owns one opening. Never paint it twice or displace a
+            // non-signal component already using the preferred opening.
+            boolean topSignal = Prefs.isSignalRow(parts[0]);
+            boolean bottomSignal = Prefs.isSignalRow(parts[2]);
+            stackedDual = a.stacksDualRows(sims) && (topSignal || bottomSignal);
+            if (stackedDual) {
+                int target = a.dualStackAtBottom() ? 2 : 0;
+                if (parts[target] != Prefs.PART_NONE && !Prefs.isSignalRow(parts[target])) {
+                    target = 2 - target;
+                }
+                int first = topSignal ? parts[0] : parts[2];
+                if (topSignal) parts[0] = Prefs.PART_NONE;
+                if (bottomSignal) parts[2] = Prefs.PART_NONE;
+                parts[target] = first;
+            }
+            stackedMatrixBottom = stackedDual && a.dualStackMatrix() && Prefs.isSignalRow(parts[2]);
+            stackedMatrix = stackedDual && a.dualStackMatrix() && !stackedMatrixBottom;
             // Resolved once here, after both flags: the gap accessors run per frame and this
             // keeps the arithmetic out of them. Zero restores the plain ring.
             mouthExtraDeg = stackedMatrix || stackedMatrixBottom ? a.dualMouthExtra : 0f;

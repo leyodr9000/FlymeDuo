@@ -346,10 +346,13 @@ private fun DrawingEditorCard(
                 SwitchSheetGroup(
                     titleRes = R.string.group_5ga_title,
                     switches = listOf(
+                        SheetSwitch(settings.typeFollowNrAdvanced && !settings.demoMobileType,
+                            R.string.type_follow_nr_advanced_title, R.string.type_follow_nr_advanced_summary,
+                            R.string.short_5ga_auto) { v -> update { it.setNrMode(auto = v, manual = false) } },
                         SheetSwitch(settings.demoMobileType, R.string.demo_mobile_type_title,
-                            R.string.demo_mobile_type_summary, R.string.short_5ga_manual) { v -> update { it.setDemoMobileType(v) } },
-                        SheetSwitch(settings.typeFollowNrAdvanced, R.string.type_follow_nr_advanced_title,
-                            R.string.type_follow_nr_advanced_summary, R.string.short_5ga_auto) { v -> update { it.setTypeFollowNrAdvanced(v) } },
+                            R.string.demo_mobile_type_summary, R.string.short_5ga_manual) { v ->
+                            update { it.setNrMode(auto = false, manual = v) }
+                        },
                     ),
                     enabled = settings.enabled,
                 )

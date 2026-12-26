@@ -40,6 +40,8 @@ final class WifiPresence {
         return live != null ? live.booleanValue() : iconVisible || cachedLevel >= 0;
     }
 
+    // Runs in SystemUI. Check the host permission at the call site, not the settings APK manifest.
+    @android.annotation.SuppressLint("MissingPermission")
     static synchronized void start(final Context context) {
         if (!watchdogStarted) {
             watchdogStarted = true;
@@ -79,7 +81,8 @@ final class WifiPresence {
             registered = true;
             refresh(context);
             final ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
-            if (cm != null) {
+            if (cm != null && context.checkSelfPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 cm.registerNetworkCallback(new NetworkRequest.Builder()
                         .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
                         new ConnectivityManager.NetworkCallback() {
@@ -110,6 +113,8 @@ final class WifiPresence {
     }
 
     @SuppressWarnings("deprecation")
+    // Runs in SystemUI. Check the host permission at the call site, not the settings APK manifest.
+    @android.annotation.SuppressLint("MissingPermission")
     private static void refresh(Context context) {
         try {
             final WifiManager wifi = context.getSystemService(WifiManager.class);
@@ -121,6 +126,8 @@ final class WifiPresence {
                 publish(false);
                 return;
             }
+            if (context.checkSelfPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             final ConnectivityManager connectivity =
                     context.getSystemService(ConnectivityManager.class);
             // TYPE_WIFI observes Wi-Fi even when mobile/VPN is the default route.

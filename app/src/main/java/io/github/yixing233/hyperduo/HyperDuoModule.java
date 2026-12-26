@@ -32,6 +32,14 @@ public final class HyperDuoModule extends XposedModule {
     @Override
     public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
         final String pkg = param.getPackageName();
+        if (NrPhoneObserver.PHONE.equals(pkg)) {
+            try {
+                NrPhoneObserver.install(this, param.getClassLoader());
+            } catch (Throwable t) {
+                log(LOG_WARN, "optional NR observer unavailable: " + t.getClass().getSimpleName());
+            }
+            return;
+        }
         if (!TARGET_PACKAGE.equals(pkg)) {
             return;
         }

@@ -30,12 +30,16 @@ Flyme 的测量把电池视图锁死在电池图标的本征盒里（约 10dp）
 显示方式由原厂决定。区域按真实父链归类、挂载后重判——Flyme 在挂载前就测量视图，
 过早归类会把所有面误判成状态栏（.33 之前排除失效的根因）。
 
-### 其余能力
+### 5G-A 显示（测试版）
 
-与上游一致：环内电量数字 / Wi-Fi 弧 / 信号点 / 网络类型 / 充电闪电可逐项开关或交还系统，
-胶囊布局，环外信号卡、5G 标签（按所在格宽度自适应字号）、充电功率、电池温度。架构与实现
-细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（上游文档，Flyme 注入点在
-`FlymeHooks.java`）。
+在首页「显示与网络」中选择「5G-A 显示」。自动识别和手动显示只能选一项，全部关闭时跟随原厂标签。
+
+- **自动识别**跟随默认数据卡，读取 Android 显示信息和 Flyme 的 NR CA 状态。小米高通移植包还可选用电话服务作用域。该适配会在蜂窝数据已注册且 NR 已连接时参考本卡的高通图标，图标回落到基础网络后撤销模块添加的 A。
+- **手动显示**会把已有的 5G 画成 5GA，适合预览。4G、无标签和已经由系统显示的 5GA 保持原样。
+- 模块只调整显示。若框架已将 RAT 30 转成 UNKNOWN，且没有可用的注册信息或系统标签，模块无法还原基带数据。5GA 标签也无法证明当前有多载波流量。
+
+原理参考[酷安原帖](https://www.coolapk.com/feed/75795193?s=NTY1MmQ3ZjMxZDg3ODFnNmIyZjU2NzN6a1675)及 [Ajie2006 的协议差异分析](https://github.com/Ajie2006/xiaomi-dsu-port-5ga-fix/blob/main/docs/Radio-Differences.md)。
+环外组件仍按 .74 的策略隐藏，双卡堆叠仅适用于圆环样式。
 
 ## 安装
 
@@ -47,14 +51,8 @@ Flyme 的测量把电池视图锁死在电池图标的本征盒里（约 10dp）
 1. 从 [Releases](https://github.com/leyodr9000/FlymeDuo/releases) 下载最新的
    `FlymeDuo-*.apk` 并安装。
 2. LSPosed → 模块 → 启用 **FlymeDuo**，作用域勾选 **系统界面（`com.android.systemui`）**。
-3. 重启系统界面：
-
-```sh
-adb shell "su -c 'pkill -f com.android.systemui'"
-```
-
-装完 pkill 后如果状态栏变回原厂：LSPosed 把**每一次系统界面进程重启**都计为一次「崩溃」，
-累计 4 次会进入模块安全模式——去 LSPosed 重新勾选模块即可，不是模块崩了。
+3. 小米高通底包的 Flyme 移植用户如需测试高通图标识别，可加选 **电话服务（`com.android.phone`）**。只读监听图标状态，不改基带、通信框架文件或网络开关。不需要时只勾选系统界面。
+4. 在 LSPosed 里重启系统界面作用域。新增电话服务作用域时请在没有通话时正常重启手机。部分移植包直接杀掉 SystemUI 会丢失手势和窗口焦点。
 
 ## 排查
 
@@ -70,7 +68,7 @@ adb logcat -v time -s LSPosedFramework:* | Select-String HyperDuo
 ## 开发
 
 ```sh
-gradle assembleRelease -PhyperduoVersionName=1.7.5-flyme.38 -PhyperduoVersionCode=10742
+gradle assembleRelease -PhyperduoVersionName=1.7.5-flyme.75-beta.1 -PhyperduoVersionCode=10779
 ```
 
 分支 `flyme-adapter`，上游同步采用 rebase。渲染内核（`TrioRenderer` / `TrioGeometry` /

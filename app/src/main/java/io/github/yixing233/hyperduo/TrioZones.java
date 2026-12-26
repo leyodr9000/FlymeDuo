@@ -226,7 +226,7 @@ public final class TrioZones {
             switch (zone) {
                 case TOP:
                     return new float[][] { {
-                            RECT_SEAM_LEFT, 0f, RECT_SEAM_RIGHT, RECT_TOP_BOTTOM } };
+                            RECT_SEAM_LEFT, -2f, RECT_SEAM_RIGHT, RECT_TOP_BOTTOM } };
                 case CENTRE:
                     return new float[][] { {
                             RECT_SEAM_LEFT, RECT_TOP_BOTTOM,
@@ -254,7 +254,8 @@ public final class TrioZones {
                 // Full width: the level dots sit along the arc's own opening,
                 // which is the full width of the glyph at that height.
                 return new float[][] { {
-                        0f, RING_CENTRE_BOTTOM, TrioGeometry.BOX, TrioGeometry.BOX } };
+                        0f, RING_CENTRE_BOTTOM, TrioGeometry.BOX,
+                        Math.max(TrioGeometry.BOX, TrioGeometry.INK_Y + TrioGeometry.INK_H + 1f) } };
         }
     }
 
@@ -357,12 +358,9 @@ public final class TrioZones {
         final float stroke = a.ringStroke * TrioGeometry.CAP_STROKE_RATIO;
         final float top = TrioGeometry.capInteriorTop(stroke);
         final float bottom = TrioGeometry.capInteriorBottom(stroke);
-        // The seam the two interior cells meet at. With each cell sized by its own reading
-        // and hung off its own edge, the divide is simply the middle of the track: neither
-        // cell's width can move it, which is what keeps one component from squeezing the
-        // other.
+        // Match the renderer: the clock column is wider than the percentage column.
         final float split = TrioGeometry.capTextLeft(stroke)
-                + TrioGeometry.capReadingsWidth(stroke) / 2f;
+                + TrioGeometry.capTimeSlotWidth(stroke) + TrioGeometry.CAP_TEXT_GAP * 0.5f;
         // Include the antialiased fringe outside the mathematical stroke bounds;
         // this does not move the seams between the readings and signal rows.
         final float fringe = 1f;
@@ -715,7 +713,7 @@ public final class TrioZones {
         if (current == null || part == null) {
             return true;
         }
-        return current.trioStyle != Prefs.STYLE_RING || ringAccepts(zone, part);
+        return current.trioStyle != Prefs.STYLE_RING || (zone != Zone.LEFT && ringAccepts(zone, part));
     }
 
     /**
@@ -994,6 +992,9 @@ public final class TrioZones {
      * the switch solver, because it is the one arrangement with no bands to place into.
      */
     public static java.util.List<Part> placementChoices(Zone zone, TrioSettings current, int sims) {
+        if (current != null && current.trioStyle == Prefs.STYLE_RING && zone == Zone.LEFT) {
+            return java.util.Collections.emptyList();
+        }
         return hasSlots(current)
                 ? ringChoices(zone)
                 : choices(zone, current.trioStyle == Prefs.STYLE_RECT, current, sims);
@@ -1078,12 +1079,6 @@ public final class TrioZones {
     public static Assignment assign(Zone zone, boolean rect, Part want, TrioSettings current,
                                     int sims) {
         if (current == null) {
-            return null;
-        }
-        // The capsule's clock is fixed in the left column and is not a zone, so the clock is
-        // never something a placement can move - and putting it in a band would hide the real
-        // clock rather than move it.
-        if (current.trioStyle == Prefs.STYLE_CAPSULE && want == Part.CLOCK) {
             return null;
         }
         // A refused placement is unsolvable, so the page reports it as such ("the middle

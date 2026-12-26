@@ -13,6 +13,10 @@ package android.view;
 /** Minimal desktop stand-in for the parts of {@code android.view.View} used by {@code TrioRenderer}. */
 public class View {
 
+    public View getResources() { return this; }
+    public View getDisplayMetrics() { return this; }
+    public float density = 1f;
+
     private int width;
     private int height;
 

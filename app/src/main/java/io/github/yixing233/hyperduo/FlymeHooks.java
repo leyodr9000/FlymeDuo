@@ -28,8 +28,6 @@ final class FlymeHooks {
     private static volatile java.lang.reflect.Field sWifiStateResIdField;
     private static volatile java.lang.reflect.Field sWifiViewStateField;
     private static final java.util.List<java.lang.String> MANAGED_SLOTS = java.util.Collections.unmodifiableList(java.util.Arrays.asList("wifi", "mobile", "stacked_mobile"));
-    /** The ROM value of OVERRIDE_NETWORK_TYPE_NR_ADVANCED, resolved once in hookDisplayInfo. */
-    private static int sNrAdvancedValue = -1;
     private static final java.util.Map<android.view.View, io.github.yixing233.hyperduo.TrioState> STATES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap());
     private static final java.util.Map<android.view.View, java.lang.Integer> SAVED_VISIBILITY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap());
     private static final java.util.Map<java.lang.Object, java.util.List<java.lang.String>> ADDED_SLOTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap());
@@ -138,14 +136,14 @@ final class FlymeHooks {
      * indistinguishable from "the fix does not work" unless the log can say which
      * build answered.
      */
-    static final String ADAPTER_BUILD = "1.7.5-flyme.74";
+    static final String ADAPTER_BUILD = "1.7.5-flyme.75-beta.1";
 
     static int install(io.github.libxposed.api.XposedModule module, java.lang.ClassLoader cl) {
         sModule = module;
         sActive = true;
         log(module, "flyme adapter build " + ADAPTER_BUILD);
         int count = hookBatteryView(module, cl);
-        return count + hookStatusBarCapture(module, cl) + hookControlCenterCapture(module, cl) + hookKeyguardStatusBarCapture(module, cl) + hookIconContainer(module, cl) + hookWifiState(module, cl) + hookMobileSignal(module, cl) + hookMobileTypeIcon(module, cl) + hookDisplayInfo(module, cl);
+        return count + hookStatusBarCapture(module, cl) + hookControlCenterCapture(module, cl) + hookKeyguardStatusBarCapture(module, cl) + hookIconContainer(module, cl) + hookWifiState(module, cl) + hookMobileSignal(module, cl) + hookMobileTypeIcon(module, cl);
     }
 
     static void onConfigChanged() {
@@ -153,7 +151,6 @@ final class FlymeHooks {
         // the percentage text out while the ring draws into the battery view, put
         // it back when it does not. No view is inserted, so nothing here changes
         // the row's geometry - that was the whole left-shift defect.
-        syncStockIcons();
         syncStockTypeViews();
         final boolean enabled = io.github.yixing233.hyperduo.TrioConfig.get().enabled;
         java.util.List<android.view.View> hosts = new java.util.ArrayList<>();
@@ -578,38 +575,64 @@ final class FlymeHooks {
         }
     }
 
-    /** Every stock network-type ImageView we have seen bound, for {@link #syncStockTypeViews}. */
-    private static final java.util.Set<android.view.View> STOCK_TYPE_VIEWS =
-            java.util.Collections.newSetFromMap(
-                    new java.util.WeakHashMap<android.view.View, java.lang.Boolean>());
+    // Retain the stock resource, never the View or its Context, across settings and NR changes.
+    private static final java.util.WeakHashMap<android.widget.ImageView, Integer> STOCK_TYPES =
+            new java.util.WeakHashMap<>();
+    private static final java.util.WeakHashMap<android.widget.ImageView, java.lang.ref.WeakReference<android.graphics.drawable.Drawable>> SWAPPED =
+            new java.util.WeakHashMap<>();
 
-    static void noteStockTypeView(android.view.View v) {
-        synchronized (STOCK_TYPE_VIEWS) {
-            STOCK_TYPE_VIEWS.add(v);
+    private static int ownerSub(android.view.View v) {
+        for (int i = 0; i < 8 && v != null; i++) {
+            Object sub = Refl.callByName(v, "getSubId");
+            if (sub instanceof Integer id && id >= 0) return id;
+            v = v.getParent() instanceof android.view.View parent ? parent : null;
+        }
+        return -1;
+    }
+
+    private static boolean dataIcon(android.view.View view) {
+        int sub = ownerSub(view);
+        if (sub < 0) return true;
+        try {
+            return sub == android.telephony.SubscriptionManager.getDefaultDataSubscriptionId();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
-    /** Re-applies {@link #stockTypeHidden} to every known stock type view. Main thread only. */
-    static void syncStockTypeViews() {
-        final java.util.List<android.view.View> views = new java.util.ArrayList<>();
-        synchronized (STOCK_TYPE_VIEWS) {
-            views.addAll(STOCK_TYPE_VIEWS);
+    private static void syncType(android.widget.ImageView v, int resId) {
+        if (v.getDrawable() == null) return;
+        final TrioSettings cfg = TrioConfig.get();
+        boolean managed = cfg.enabled && !iconExcluded(v);
+        boolean hide = managed && stockTypeHidden(TrioConfig.appearance());
+        if (hide) hideChild(v);
+        else restoreChild(v);
+        boolean upgrade = managed && !hide && "5G".equals(mobileTypeForResource(v.getResources(), resId))
+                && (cfg.demoMobileType || (cfg.typeFollowNrAdvanced && TrioState.sNrAdvanced && dataIcon(v)));
+        var previous = SWAPPED.get(v);
+        if (previous != null && previous.get() != v.getDrawable()) {
+            SWAPPED.remove(v);
+            previous = null;
         }
-        final boolean enabled = io.github.yixing233.hyperduo.TrioConfig.get().enabled;
-        final boolean hideRule = stockTypeHidden(io.github.yixing233.hyperduo.TrioConfig.appearance());
-        for (int i = 0; i < views.size(); i++) {
-            final android.view.View v = views.get(i);
-            final boolean hide = enabled && hideRule && !iconExcluded(v);
-            // Only touch a view that currently shows an icon: an empty one is Flyme's own
-            // "no type" state and must stay as Flyme left it.
-            if (v instanceof android.widget.ImageView
-                    && ((android.widget.ImageView) v).getDrawable() == null) {
-                continue;
-            }
-            final int want = hide ? android.view.View.GONE : android.view.View.VISIBLE;
-            if (v.getVisibility() != want) {
-                v.setVisibility(want);
-            }
+        if (upgrade && previous == null) {
+            var original = v.getDrawable();
+            apply5gaResource(v, resId);
+            if (original != v.getDrawable()) SWAPPED.put(v, new java.lang.ref.WeakReference<>(v.getDrawable()));
+        } else if (!upgrade && previous != null) {
+            SWAPPED.remove(v);
+            try {
+                v.setImageDrawable(v.getResources().getDrawable(resId, v.getContext().getTheme()));
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    static void syncStockTypeViews() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(FlymeHooks::syncStockTypeViews);
+            return;
+        }
+        for (var entry : new java.util.HashMap<>(STOCK_TYPES).entrySet()) {
+            syncType(entry.getKey(), entry.getValue());
         }
         syncStockIcons();
     }
@@ -822,62 +845,6 @@ final class FlymeHooks {
         return 0;
     }
 
-    /**
-     * Reads the platform answer to "is this radio 5G-Advanced".
-     *
-     * <p>Hooked rather than queried, and hooked on the getter rather than on a callback: the
-     * value is already flowing through this process - SystemUI asks it to decide which icon
-     * to show - so reading it at the moment it is asked costs nothing and needs no listener,
-     * no subId bookkeeping and no privileged registry dump. The reference module (FlymeBarSizer)
-     * takes the same route, which is worth something: it is the adapter that already works on
-     * this ROM.
-     *
-     * <p>The comparison is by NAME, not by integer. {@code OVERRIDE_NETWORK_TYPE_NR_ADVANCED}
-     * arrived in API 34 and its ordinal is not something to hard-code across ROMs; the field
-     * name is stable, so the value is resolved once from the class and then compared by
-     * identity. If the ROM has no such field, the hook does nothing and the module keeps
-     * showing whatever the stock label said.
-     */
-    private static int hookDisplayInfo(io.github.libxposed.api.XposedModule module, java.lang.ClassLoader cl) {
-        final java.lang.Class<?> info = io.github.yixing233.hyperduo.Refl.cls("android.telephony.TelephonyDisplayInfo", cl);
-        if (info == null) {
-            return 0;
-        }
-        // One parser for both this hook and the subscription: two resolutions could disagree
-        // about a field a ROM renamed, and the disagreement would look like a 5G-A flicker.
-        final int advanced = io.github.yixing233.hyperduo.NrAdvancedPresence.advancedValue();
-        if (advanced == -1) {
-            log(module, "no OVERRIDE_NETWORK_TYPE_NR_ADVANCED: 5GA follows the stock label only");
-            return 0;
-        }
-        sNrAdvancedValue = advanced;
-        final java.lang.reflect.Method getter =
-                io.github.yixing233.hyperduo.Refl.method(info, "getOverrideNetworkType", new java.lang.Class[0]);
-        if (getter == null) {
-            return 0;
-        }
-        return hook(module, getter, "hyperduo-flyme-nr-advanced", new io.github.libxposed.api.XposedInterface.Hooker() {
-            public java.lang.Object intercept(io.github.libxposed.api.XposedInterface.Chain chain) throws java.lang.Throwable {
-                final java.lang.Object result = chain.proceed();
-                if (result instanceof java.lang.Integer) {
-                    final boolean advancedNow =
-                            ((java.lang.Integer) result).intValue() == sNrAdvancedValue;
-                    // This getter runs for EVERY subscription in the process, so on a dual-SIM
-                    // phone the second card's NONE used to overwrite the data card's 5G-A.
-                    // The hook may only raise the flag; the per-subscription callback in
-                    // NrAdvancedPresence is the one that lowers it.
-                    if (advancedNow && io.github.yixing233.hyperduo.TrioState.setNrAdvanced(true)) {
-                        io.github.yixing233.hyperduo.TrioHooks.log(
-                                io.github.yixing233.hyperduo.TrioHooks.LOG_INFO,
-                                "nr advanced=" + advancedNow);
-                        io.github.yixing233.hyperduo.FlymeHooks.invalidateHosts();
-                    }
-                }
-                return result;
-            }
-        });
-    }
-
     private static int hookMobileTypeIcon(io.github.libxposed.api.XposedModule module, java.lang.ClassLoader cl) {
         java.lang.Class<?> binder = io.github.yixing233.hyperduo.Refl.cls(ICON_VIEW_BINDER, cl);
         java.lang.Class<?> icon = io.github.yixing233.hyperduo.Refl.cls(SYSTEM_ICON, cl);
@@ -896,7 +863,7 @@ final class FlymeHooks {
                     java.lang.Object drawable = chain.getArg(0);
                     int resId = io.github.yixing233.hyperduo.Refl.getInt(io.github.yixing233.hyperduo.FlymeHooks.sResourceIconResField, drawable, 0);
                     java.lang.String type = io.github.yixing233.hyperduo.FlymeHooks.mobileTypeForResource(((android.view.View) target).getResources(), resId);
-                    if (io.github.yixing233.hyperduo.TrioState.setMobileType(type)) {
+                    if (dataIcon((android.view.View) target) && TrioState.setMobileType(type)) {
                         // Logged on change only: this is the one line that answers the
                         // recurring report that a 5GA phone shows 5G. It prints BOTH halves -
                         // the resource Flyme handed us and the label we made of it - so the
@@ -910,34 +877,10 @@ final class FlymeHooks {
                                 "mobile type: \"" + type + "\" (res " + resName + ", id " + resId + ")");
                         io.github.yixing233.hyperduo.FlymeHooks.invalidateHosts();
                     }
-                    // The stock label is hidden while the module draws the type, and only
-                    // then: a user who turned the type off in the module gets Flyme own label
-                    // back rather than no label at all.
-                    //
-                    // This is the other half of "the 5G does not go away when I turn data
-                    // off": the module was clearing its own reading while this view kept the
-                    // old one on screen, so the change looked like it was being ignored.
-                    final android.view.View typeView = (android.view.View) target;
-                    io.github.yixing233.hyperduo.FlymeHooks.noteStockTypeView(typeView);
-                    final boolean hideStock =
-                            io.github.yixing233.hyperduo.TrioConfig.get().enabled
-                            && !io.github.yixing233.hyperduo.FlymeHooks.iconExcluded(typeView)
-                            && io.github.yixing233.hyperduo.FlymeHooks.stockTypeHidden(
-                                    io.github.yixing233.hyperduo.TrioConfig.appearance());
-                    final int wantVisibility = hideStock
-                            ? android.view.View.GONE : android.view.View.VISIBLE;
-                    if (typeView.getVisibility() != wantVisibility) {
-                        typeView.setVisibility(wantVisibility);
-                    }
-                    // Manual 5GA on the stock icon too, so the kept signal icon matches the
-                    // ring: swap a plain 5G resource for Flyme's own ic_5g_a resource.
-                    if (!hideStock && "5G".equals(type)
-                            && io.github.yixing233.hyperduo.TrioConfig.get().enabled
-                            && io.github.yixing233.hyperduo.TrioConfig.get().demoMobileType
-                            && !io.github.yixing233.hyperduo.FlymeHooks.iconExcluded(typeView)) {
-                        io.github.yixing233.hyperduo.FlymeHooks.apply5gaResource(
-                                (android.widget.ImageView) typeView, resId);
-                    }
+                    android.widget.ImageView view = (android.widget.ImageView) target;
+                    SWAPPED.remove(view);
+                    STOCK_TYPES.put(view, resId);
+                    syncType(view, resId);
                 }
                 return result;
             }
@@ -947,8 +890,12 @@ final class FlymeHooks {
                 java.lang.Object result = chain.proceed();
                 java.lang.Object self = chain.getThisObject();
                 java.lang.Object resId = chain.getArg(0);
-                if ((self instanceof android.view.View) && io.github.yixing233.hyperduo.FlymeHooks.isMobileTypeView((android.view.View) self) && (resId instanceof java.lang.Number) && ((java.lang.Number) resId).intValue() == 0 && io.github.yixing233.hyperduo.TrioState.setMobileType("")) {
-                    io.github.yixing233.hyperduo.FlymeHooks.invalidateHosts();
+                if (resId instanceof Number id && id.intValue() == 0
+                        && self instanceof android.widget.ImageView view && isMobileTypeView(view)) {
+                    STOCK_TYPES.remove(view);
+                    SWAPPED.remove(view);
+                    restoreChild(view);
+                    if (dataIcon(view) && TrioState.setMobileType("")) invalidateHosts();
                 }
                 return result;
             }
@@ -1056,8 +1003,8 @@ final class FlymeHooks {
         if (!SAVED_VISIBILITY.containsKey(child)) {
             SAVED_VISIBILITY.put(child, java.lang.Integer.valueOf(child.getVisibility()));
         }
-        if (child.getVisibility() != 8) {
-            child.setVisibility(8);
+        if (child.getVisibility() != android.view.View.GONE) {
+            child.setVisibility(android.view.View.GONE);
         }
     }
 

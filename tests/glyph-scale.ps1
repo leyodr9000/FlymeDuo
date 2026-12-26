@@ -47,7 +47,7 @@ $prefs = [System.IO.File]::ReadAllText($prefsPath)
 # matches the style-keyed call and still rejects the rectangular rewrite
 # (inkScale(w, h, rect)) that would silently mis-fit the capsule.
 if (![regex]::IsMatch($renderer,
-        'final float scale = inkScale\(w, h, appearance\.style\) \* appearance\.glyphFit\(\);')) {
+        'final float scale = appearance\.capsule\s*\? inkScale\([^)]+\(\), capBoxH\)\s*\* appearance\.glyphFit\(\) \* appearance\.capsuleFit\(\)\s*: inkScale\(w, h, appearance\.style\) \* appearance\.glyphFit\(\);')) {
     throw 'the overall-size fit is no longer multiplied into the drawing scale'
 }
 
@@ -328,6 +328,7 @@ $shared = @(
     (Join-Path $trio 'TrioSettings.java'),
     (Join-Path $trio 'TrioGeometry.java'),
     (Join-Path $trio 'TrioAppearance.java'),
+    (Join-Path $trio 'TrioZones.java'),
     (Join-Path $trio 'TrioRenderer.java'))
 $sources = $preview + $shared + @(Get-ChildItem -Recurse -Filter *.java $src |
     ForEach-Object { $_.FullName })

@@ -29,7 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import io.github.yixing233.hyperduo.Prefs
 import io.github.yixing233.hyperduo.R
@@ -779,7 +780,7 @@ internal fun DualStackGroup(
         // A sheet taller than the screen has to scroll or its last rows are unreachable -
         // the capsule and matrix sliders alone are taller than a short phone's sheet.
         // Same 72% cap the component sheet uses, so the two behave alike.
-        val maxSheet = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
+        val maxSheet = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.72f }
         OverlayBottomSheet(
             show = true,
             title = stringResource(R.string.dual_stack_group_title),
@@ -865,7 +866,7 @@ internal fun SwitchSheetGroup(
     )
     if (sheet) {
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val maxSheet = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
+        val maxSheet = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.72f }
         OverlayBottomSheet(
             show = true,
             title = stringResource(titleRes),
@@ -1042,7 +1043,7 @@ internal fun GlyphSizeGroup(
         // A sheet taller than the screen has to scroll or its last rows are unreachable -
         // the capsule and matrix sliders alone are taller than a short phone's sheet.
         // Same 72% cap the component sheet uses, so the two behave alike.
-        val maxSheet = (LocalConfiguration.current.screenHeightDp * 0.72f).dp
+        val maxSheet = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.72f }
         OverlayBottomSheet(
             show = true,
             title = stringResource(R.string.glyph_size_group_title),
@@ -1176,9 +1177,9 @@ internal fun PartSettingsSheet(
     // Value and bolt keep the one or two colours that are theirs, as a shortcut.
     val colors = if (part == TrioSettingsPart.Appearance) RoleColor.entries
         else part.part?.let(::roleColorsForPart).orEmpty()
-    val configuration = LocalConfiguration.current
-    val compact = configuration.screenHeightDp < 600 || configuration.fontScale > 1.3f
-    val maxHeight = (configuration.screenHeightDp * 0.72f).dp
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val compact = windowHeight < 600.dp || LocalDensity.current.fontScale > 1.3f
+    val maxHeight = windowHeight * 0.72f
     // The system's gesture bar (or nav bar) overlays the bottom of the window, so the
     // sheet's last row has to stay above it. Only the bottom inset is taken: the sheet
     // is anchored to the bottom edge, and adding the side/top insets there would shift

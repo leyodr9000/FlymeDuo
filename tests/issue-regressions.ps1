@@ -37,7 +37,7 @@ $meter = Read-Method $hooks 'private static int hookMeterTint(XposedModule modul
 $iconTint = Read-Method $hooks 'private static int hookIconTint(XposedModule module, ClassLoader cl)'
 $rowInk = Read-Method $hooks 'static int rowInk(View row)'
 $clockVisibility = Read-Method $hooks 'static void applyClockVisibility()'
-foreach ($name in @('TrioZones.java','TrioTint.java','OutRingLayout.java')) {
+foreach ($name in @('NrDecision.java','TrioZones.java','TrioTint.java','OutRingLayout.java')) {
     Write-Source "io/github/yixing233/hyperduo/$name" ([IO.File]::ReadAllText((Join-Path $SourceDirectory $name)))
 }
 foreach ($name in @('Prefs.java','TrioSettings.java','TrioAppearance.java','TrioGeometry.java')) {
@@ -180,6 +180,12 @@ final class TrioState {
  int tintColor,lightColor=0xFFFFFFFF,darkColor=0xFF000000; float darkIntensity; String mobileType="";
  static Object fLevel,fCharging,fQuick,fLow,fPowerSave,fPerformance,fUseTint,fTint,fLight,fDark,fIntensity;
  static int sWifiLevel=-1,sMobileLevel=-1,sDataSlot=0; static boolean sWifiPresent,sIslandHideBattery;
+ static boolean sFlymeCharging,sFlymePluggedIn,sNrAdvanced,sDataEnabled=true;
+ static int sFlymeBatteryLevel=-1,DEMO_SIM1_LEVEL=4,DEMO_SIM2_LEVEL=2;
+ static void sampleDataIfDue(){}
+ static boolean isFlymeBatteryView(View v){return false;}
+ static boolean systemIsCharging(View v){return false;}
+ static int systemBatteryLevel(View v){return -1;}
  static String sMobileType=""; static int[] sSlotLevels={-1,-1}; static int nextLevel=2,polls;
  static long sSimsDueAt; static final long SIMS_INTERVAL_MS=2000; static final int SIM_SLOTS=2,DEFAULT_FOREGROUND=0xFF000000;
  static Object sContext;
@@ -739,8 +745,9 @@ public class IssueRegressionTest {
    OutRingLayout.Plan priority=OutRingLayout.solve(30,0,0,0,40,widths,heights,gaps,0,
       new int[]{0,1,2});
    ok("an explicit priority wins over the position",priority.dropped[0]);
-   ok("and it drops exactly one before giving up",
-      priority.dropped[0] && !priority.dropped[1] && !priority.dropped[2]);
+   ok("a narrow strip scales only the highest priority survivor",
+      priority.dropped[0] && priority.dropped[1] && !priority.dropped[2]
+        && priority.total == 45 && priority.reserve == 30);
    // A partial order still terminates: everything it names is gone, so the fallback takes
    // over rather than looping forever.
    OutRingLayout.Plan partial=OutRingLayout.solve(1,0,0,0,40,widths,heights,gaps,0,
@@ -851,13 +858,13 @@ public class IssueRegressionTest {
    ok("clearing the top opening removes its row",
       !TrioAppearance.of(emptied).capsule(79,false,-1,"5GA",2).dotsIn(TrioZones.Zone.TOP));
   }
-  // 4. The capsule is slot-driven for the rows but still refuses what it cannot draw: the
-  // clock is fixed in its own column and is not a placement.
+  // 4. The clock is placeable in the capsule just as it is in the component picker.
   {
    TrioSettings s=TrioSettings.defaults();
    s.trioStyle=Prefs.STYLE_CAPSULE;
-   ok("the capsule still refuses to place the clock",
-      TrioZones.assign(TrioZones.Zone.TOP,false,TrioZones.Part.CLOCK,s,2)==null);
+   TrioSettings moved = TrioZones.assign(TrioZones.Zone.TOP,false,TrioZones.Part.CLOCK,s,2).settings;
+   ok("the capsule can place the clock in its top opening",
+      TrioZones.occupant(TrioZones.Zone.TOP,TrioAppearance.of(moved),79,false,-1,"5GA",2)==TrioZones.Part.CLOCK);
    ok("the capsule answers hasSlots",TrioZones.hasSlots(s));
    TrioSettings rect=s.copy();rect.trioStyle=Prefs.STYLE_RECT;
    ok("the rectangle has no bands",!TrioZones.hasSlots(rect));

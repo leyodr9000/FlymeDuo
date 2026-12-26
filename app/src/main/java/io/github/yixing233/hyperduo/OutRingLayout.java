@@ -97,19 +97,20 @@ final class OutRingLayout {
         int total;
         int tallest;
         while (true) {
-            total = Math.max(0, outwardGap);
+            int remaining = 0;
+            total = widths.length > 0 && !dropped[widths.length - 1] ? Math.max(0, outwardGap) : 0;
             tallest = 0;
             for (int i = 0; i < widths.length; i++) {
                 if (!dropped[i]) {
+                    remaining++;
                     total += widths[i] + Math.max(0, gaps[i]);
                     tallest = Math.max(tallest, heights[i]);
                 }
             }
             // Height is a separate axis and cannot be fixed by dropping a sibling: all three
             // views are about one row tall, so dropping one would not make the rest shorter.
-            final boolean fitsWidth = total <= room;
-            final boolean fitsHeight = tallest <= height;
-            if ((fitsWidth && fitsHeight) || dropLowest(dropped, dropOrder)) {
+            // Recalculate the reservation after each drop, keeping the last slot scalable.
+            if (total <= room || remaining <= 1 || !dropLowest(dropped, dropOrder)) {
                 break;
             }
         }
